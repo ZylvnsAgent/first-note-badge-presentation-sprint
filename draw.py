@@ -84,6 +84,18 @@ v11 (user sent a screenshot of the REAL Prelude Pass NFT):
     perspective, so writing on it would look wrong). The astrolabe
     background is NOT replaced (the full artwork is far too busy
     for a background and would fight the text).
+  - Result (mockjudge_v11.md): see that file.
+
+v12 (user: the v11 Pass thumbnail "looks weird, like a crop
+  pasted there" — REVERT):
+  - The Pass thumbnail is REMOVED entirely (no crop, no frame, no
+    shadow in its old spot x 88..338, y 592..773). Layout returns
+    to v10 exactly: blue banner header, real badge medallion
+    ~340px, name 80px, "PRELUDE PASS No. 949" as text only,
+    transparent melody staff, footer badge #453, dark astrolabe
+    background. assets/prelude-pass.webp stays in the repo unused
+    (draw.py no longer references it).
+  - Result (mockjudge_v12.md): see that file.
 
 Deterministic: fixed fonts, fixed layout, no randomness, no network,
 no timestamps. Two runs produce byte-identical PNGs.
@@ -114,7 +126,6 @@ SERIF_TXT = HERE / "fonts" / "NotoSerif-Regular.ttf"
 SANS = HERE / "fonts" / "DejaVuSans.ttf"  # only for the U+266A glyph
 BG = HERE / "assets" / "bg.png"
 BADGE = HERE / "assets" / "badge-first-note.webp"
-PASS = HERE / "assets" / "prelude-pass.webp"
 
 
 def font(path, size):
@@ -307,29 +318,6 @@ def main():
     f_pass = font(SERIF_B, 104)
     assert text_w(d, "949", f_pass) < 900, "pass too wide"
     shadowed_centered(img, 512, 596, "949", f_pass, GOLD_PALE)
-
-    # --- prelude pass thumbnail (v11): the REAL pass artwork.
-    # Crop (480,480)-(1240,1030) isolates the gate arch + gold
-    # card (760x550, aspect 1.38) — the dark curtains at the edges
-    # and the floating notes fall outside the crop. Displayed
-    # 250x181 at (88,592): left of the digits (digits ink starts
-    # ~x 425), top 42px below the name ink, bottom 34px above the
-    # staff. Gold double frame + soft drop shadow, the same
-    # language as the card's own border. The thumbnail is drawn
-    # after the background/circles/gradient, before the melody
-    # (the melody's own shadow reaches up only to ~y 792, so it
-    # never touches the thumbnail's bottom edge at 773).
-    pass_art = Image.open(PASS).convert("RGB")
-    thumb = pass_art.crop((480, 480, 1240, 1030)).resize((250, 181),
-                                                        Image.LANCZOS)
-    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sh)
-    sd.rectangle((96, 600, 346, 781), fill=SHADOW_RGB + (170,))
-    sh = sh.filter(ImageFilter.GaussianBlur(6))
-    img.paste(sh, (0, 0), sh)
-    img.paste(thumb, (88, 592))
-    d.rectangle((88, 592, 338, 773), outline=GOLD, width=3)
-    d.rectangle((93, 597, 333, 768), outline=GOLD_LIGHT, width=1)
 
     # --- melody: NO panel. Staff + notes + names straight on the
     # sky, in cream/pale gold, drawn on a transparent layer whose
