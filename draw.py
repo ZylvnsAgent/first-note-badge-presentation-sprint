@@ -36,6 +36,21 @@ v7 (mock-judge final v6 — push criteria 2 and 3, still transparent):
     (alpha 120) and thinned (width 2) so it stops fighting the staff.
   - Compass star shrunk 62 -> 48 (accent, not a rival subject).
   - Pass number 88 -> 104px (digits ~54x73px vs teguezz's 48x66px).
+  - Result (mockjudge_v7.md): ~50/50, up from ~55/45 teguezz.
+    Criterion 3 closed to a tie, criterion 2 strengthened.
+
+v8 (mock-judge v7 — push criterion 4 framing + a little more
+badge mass, still transparent):
+  - Right-side de-emphasis: a smooth horizontal dark gradient
+    (alpha 0 at x<=560, ramping to 120 at x=1024) over the
+    background quiets the slate disc + chart lines on the right,
+    where they pull the eye away from the badge->name->949->staff
+    reading column. The astrolabe stays visible; it just stops
+    shouting. Content is drawn after, so text/staff/ring stay
+    bright — the dimmed background behind them only raises their
+    contrast.
+  - Badge outer ring width 10 -> 12 (mass +20%, same diameter).
+    Ring top spans ~97..109 (banner ends at 96 — 1px clear).
 
 Deterministic: fixed fonts, fixed layout, no randomness, no network,
 no timestamps. Two runs produce byte-identical PNGs.
@@ -163,6 +178,21 @@ def main():
 
     # --- whole rounded chart circles over the background ---
     chart_circles(img, 512, 512)
+    # --- right-side de-emphasis (v8): a smooth horizontal dark
+    # gradient over the background, alpha 0 at x<=560 ramping to
+    # 120 at x=1024. It quiets the slate disc + chart lines on the
+    # right that pull the eye off the reading column (mock-judge
+    # v7, criterion 4). The astrolabe stays visible, just quieter.
+    # Applied AFTER the circles (so the frame circle is dimmed too
+    # where it crosses the staff) and BEFORE the banner re-paste
+    # and all content (so text/staff/ring stay full-bright).
+    # Deterministic: a 1px-high ramp stretched vertically. ---
+    ramp = Image.new("L", (W, 1))
+    ramp.putdata([0 if x <= 560 else int(120 * (x - 560) / (W - 560))
+                  for x in range(W)])
+    grad = Image.new("RGBA", (W, H), SHADOW_RGB + (255,))
+    grad.putalpha(ramp.resize((W, H)))
+    img.paste(grad, (0, 0), grad)
     # --- banner band re-pasted over the circles' tops: the circles
     # pass BEHIND the blue banner (band y 52..96 in bg coords maps
     # 1:1 to image coords, since the bg was pasted at (16,16) from
@@ -203,7 +233,7 @@ def main():
     # with the 10px outline spanning ~98..108); ring bottom 413,
     # DAY 1 text ink starts ~425 (12px clear). ---
     cx, cy, r = 512, 258, 155
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=GOLD_LIGHT, width=10)
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=GOLD_LIGHT, width=12)
     d.ellipse((cx - r + 14, cy - r + 14, cx + r - 14, cy + r - 14),
               outline=GOLD_LIGHT, width=3)
     # big gold eighth-note glyph
