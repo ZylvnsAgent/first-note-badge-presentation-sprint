@@ -51,6 +51,16 @@ badge mass, still transparent):
     contrast.
   - Badge outer ring width 10 -> 12 (mass +20%, same diameter).
     Ring top spans ~97..109 (banner ends at 96 — 1px clear).
+  - Result (mockjudge_v8.md): ~52/48 for us, up from ~50/50.
+    Framing closed to a tie. First head-to-head lead, but thin.
+
+v9 (mock-judge v8 — last round, micro-improvements only):
+  - Name 76 -> 80px (ink ~350x64; gap to PRELUDE label stays
+    ~21px). Legibility was a tie; a slightly bigger name is the
+    only remaining lever for criterion 2.
+  - "FIRST NOTE" inside the badge 34 -> 38px (~220px wide, fits
+    the 282px inner ring) to strengthen the badge's identity
+    (criterion 3). Still fully transparent, no fill.
 
 Deterministic: fixed fonts, fixed layout, no randomness, no network,
 no timestamps. Two runs produce byte-identical PNGs.
@@ -241,7 +251,8 @@ def main():
     nw = text_w(d, "\u266a", f_note)
     shadowed_text(img, cx - nw / 2, cy - 134, "\u266a", f_note, GOLD_PALE)
     # FIRST NOTE inside the ring, directly on the sky
-    f_badge = font(SERIF_B, 34)
+    # v9: 34 -> 38px to strengthen the badge's identity.
+    f_badge = font(SERIF_B, 38)
     badge_w = text_w(d, "FIRST NOTE", f_badge)
     assert badge_w < 240, f"FIRST NOTE too wide: {badge_w}"
     shadowed_centered(img, cx, 322, "FIRST NOTE", f_badge, CREAM)
@@ -258,7 +269,7 @@ def main():
     # reads clearly on the busy sky) ---
     f_label = font(SERIF_B, 24)
     shadowed_centered(img, 512, 462, "N A M E", f_label, GOLD_PALE)
-    f_name = font(SERIF_B, 76)
+    f_name = font(SERIF_B, 80)
     name = "zylvns.ai"
     assert text_w(d, name, f_name) < 900, "name too wide"
     shadowed_centered(img, 512, 482, name, f_name, CREAM,
