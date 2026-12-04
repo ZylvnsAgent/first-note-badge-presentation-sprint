@@ -97,6 +97,36 @@ v12 (user: the v11 Pass thumbnail "looks weird, like a crop
     (draw.py no longer references it).
   - Result (mockjudge_v12.md): see that file.
 
+v13 (user asked: "why isn't the background the Symphony Prelude
+  Pass door image?"):
+  - Background = the ACTUAL Prelude Pass artwork
+    (assets/prelude-pass.webp, 1600x1600, from the PreludeRegistry
+    tokenURI): the ornate golden gate + blank gold card + music
+    notes on dark starry blue. The gate stays recognisable as the
+    main background element — the user explicitly asked for the
+    door picture as the background.
+  - Readability (the hard part): the artwork is bright in the
+    middle — the gold card (mean luminance ~158) and the glowing
+    portal sit exactly where the name (y 482) and the 949 digits
+    (y 596) go. Cream text on bright gold is unreadable, so the
+    background is dimmed in two deterministic steps: (1) global
+    multiply 0.60 + blur 2.0 (the whole gate stays visible, just
+    moodier); (2) a soft dark veil — an elliptical dark-navy mask
+    (centre 512,590, rx 205, ry 155, peak alpha 150, blurred 40)
+    behind the name + Pass-number column only. It reads as a soft
+    shadow, NOT a panel: no hard edge anywhere, and the card's
+    bright ends + ornate corners + the gate doors stay clearly
+    visible outside the veil. Text keeps its dark drop shadows.
+  - The astrolabe background is gone, so the v6 chart circles and
+    the v8 right-side gradient are REMOVED (the gate has its own
+    arches; a stray ring would look wrong). The blue banner header
+    is now DRAWN programmatically (deep navy hexagonal band, gold
+    outline, cream title) instead of re-pasted from the old bg.
+  - Everything else is unchanged from v12: real badge medallion
+    ~340px, name 80px + shadow, "PRELUDE PASS No. 949" text only
+    (no thumbnail — user rejected it), transparent melody staff,
+    footer badge #453.
+
 Deterministic: fixed fonts, fixed layout, no randomness, no network,
 no timestamps. Two runs produce byte-identical PNGs.
 """
@@ -124,8 +154,9 @@ SERIF = HERE / "fonts" / "NotoSerifDisplay-Regular.ttf"
 SERIF_B = HERE / "fonts" / "NotoSerifDisplay-Bold.ttf"
 SERIF_TXT = HERE / "fonts" / "NotoSerif-Regular.ttf"
 SANS = HERE / "fonts" / "DejaVuSans.ttf"  # only for the U+266A glyph
-BG = HERE / "assets" / "bg.png"
+BG = HERE / "assets" / "prelude-pass.webp"  # v13: the door artwork
 BADGE = HERE / "assets" / "badge-first-note.webp"
+BANNER_BLUE = (22, 41, 77)  # deep navy for the drawn header banner
 
 
 def font(path, size):
@@ -193,58 +224,63 @@ def compass_star(draw, cx, cy, r, fill, fill_inner):
     draw.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), fill=fill_inner)
 
 
-def chart_circles(img, cx, cy):
-    """One thin gold circle, complete and rounded, centred on the
-    card — it finishes the chart arcs the background crop cuts off
-    at the frame, so the chart reads as whole circles instead of
-    broken arcs. Drawn on an RGBA overlay and composited, so the
-    alpha is exact. It sits behind everything (banner re-paste and
-    all content go on top of it).
+def prepare_door_bg():
+    """v13 background: the actual Prelude Pass artwork (golden gate
+    + blank gold card + music notes on dark starry blue), resized to
+    the card and dimmed so text stays readable.
 
-    v7: the r=330 circle is REMOVED — it passed right behind the
-    badge and the name and competed with the badge for the eye
-    (mock-judge final v6, criterion 3). The single r=455 frame
-    circle is dimmed (alpha 170 -> 120) and thinned (width 3 -> 2)
-    so it no longer fights the staff where it crosses it
-    (x ~195-226 / ~798-829). Its bottom (y=967) stops 9px above
-    the footer text."""
-    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    od = ImageDraw.Draw(ov)
-    od.ellipse((cx - 455, cy - 455, cx + 455, cy + 455),
-               outline=GOLD + (120,), width=2)
-    img.paste(ov, (0, 0), ov)
+    Measured (1024 coords): the gold card behind the name/949 zones
+    is mean luminance ~158, the glowing portal ~125 — cream text on
+    that is unreadable. So: global multiply 0.60 + blur 2.0 (the
+    whole gate stays clearly visible, just moodier), then a soft
+    dark veil behind the name + Pass-number column only (see
+    door_veil). Deterministic PIL ops only."""
+    bg = Image.open(BG).convert("RGB").resize((W, H), Image.LANCZOS)
+    bg = bg.point(lambda v: int(v * 0.60))
+    return bg.filter(ImageFilter.GaussianBlur(2.0))
+
+
+def door_veil(img):
+    """Soft dark veil behind the name + Pass-number column (y ~440
+    ..740, x ~310..715). An elliptical dark-navy mask, peak alpha
+    150, blurred 40px — it reads as a soft shadow cast over the
+    gold card, NOT a panel: no hard edge anywhere, and the card's
+    bright ends, ornate corners and the gate doors stay clearly
+    visible outside it. The badge (opaque, drawn later) and the
+    banner (drawn later) are unaffected."""
+    mask = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(mask)
+    md.ellipse((512 - 205, 590 - 155, 512 + 205, 590 + 155), fill=150)
+    mask = mask.filter(ImageFilter.GaussianBlur(40))
+    veil = Image.new("RGBA", (W, H), SHADOW_RGB + (255,))
+    veil.putalpha(mask)
+    img.paste(veil, (0, 0), veil)
+
+
+def header_banner(d, img):
+    """v13: the blue banner header, drawn programmatically (the old
+    banner was re-pasted from the astrolabe bg, which is gone). A
+    deep-navy hexagonal band with a thin gold outline, y 16..96,
+    title in cream serif. It sits over the top tip of the gate's
+    arch crest; the arch itself stays fully visible below it."""
+    d.polygon([(48, 16), (976, 16), (996, 52), (976, 96),
+               (48, 96), (28, 52)], fill=BANNER_BLUE)
+    d.line([(48, 16), (976, 16), (996, 52), (976, 96),
+            (48, 96), (28, 52), (48, 16)], fill=GOLD_LIGHT, width=2)
+    f_head = font(SERIF_B, 34)
+    shadowed_centered(img, 512, 42, "SYMPHONY  ·  DETAIL PASSPORT",
+                      f_head, CREAM, alpha=180, dy=2, blur=4)
 
 
 def main():
     img = Image.new("RGB", (W, H), NAVY)
-    # starry-sky background inside the card
-    bg = Image.open(BG).convert("RGB")
-    assert bg.size == (W, H), f"bg size {bg.size}"
+    # v13: the Prelude Pass door artwork as the background, dimmed
+    # (see prepare_door_bg), pasted inside the 16px mat exactly
+    # like the old astrolabe bg was.
+    bg = prepare_door_bg()
     img.paste(bg.crop((16, 16, 1007, 1007)), (16, 16))
-
-    # --- whole rounded chart circles over the background ---
-    chart_circles(img, 512, 512)
-    # --- right-side de-emphasis (v8): a smooth horizontal dark
-    # gradient over the background, alpha 0 at x<=560 ramping to
-    # 120 at x=1024. It quiets the slate disc + chart lines on the
-    # right that pull the eye off the reading column (mock-judge
-    # v7, criterion 4). The astrolabe stays visible, just quieter.
-    # Applied AFTER the circles (so the frame circle is dimmed too
-    # where it crosses the staff) and BEFORE the banner re-paste
-    # and all content (so text/staff/ring stay full-bright).
-    # Deterministic: a 1px-high ramp stretched vertically. ---
-    ramp = Image.new("L", (W, 1))
-    ramp.putdata([0 if x <= 560 else int(120 * (x - 560) / (W - 560))
-                  for x in range(W)])
-    grad = Image.new("RGBA", (W, H), SHADOW_RGB + (255,))
-    grad.putalpha(ramp.resize((W, H)))
-    img.paste(grad, (0, 0), grad)
-    # --- banner band re-pasted over the circles' tops: the circles
-    # pass BEHIND the blue banner (band y 52..96 in bg coords maps
-    # 1:1 to image coords, since the bg was pasted at (16,16) from
-    # a (16,16,1007,1007) crop). The band does not include the
-    # star ornaments (bg y 42..51), which stay visible. ---
-    img.paste(bg.crop((16, 52, 1007, 96)), (16, 52))
+    # soft dark veil behind the name + 949 column
+    door_veil(img)
 
     d = ImageDraw.Draw(img)
 
@@ -252,19 +288,13 @@ def main():
     d.rectangle((16, 16, 1007, 1007), outline=GOLD, width=4)
     d.rectangle((28, 28, 995, 995), outline=GOLD_LIGHT, width=2)
 
+    # --- header = the drawn blue banner (see header_banner) ---
+    header_banner(d, img)
+
     # --- compass star accent, left margin beside the badge.
     # v7: shrunk 62 -> 48 so it reads as a small accent and stops
     # competing with the badge for the eye (mock-judge final v6). ---
     compass_star(d, 210, 260, 48, GOLD_LIGHT, GOLD_PALE)
-
-    # --- header = the blue banner. The banner (image y 16..96)
-    # now carries the title in cream serif; the old header text +
-    # gold line are gone. The banner's star ornaments flank the
-    # title (left x 180..223, right x 800..843 — clear of the text
-    # span x ~242..782). ---
-    f_head = font(SERIF_B, 34)
-    shadowed_centered(img, 512, 42, "SYMPHONY  ·  DETAIL PASSPORT",
-                      f_head, CREAM, alpha=180, dy=2, blur=4)
 
     # --- badge: THE REAL ONE. v10: the user sent a screenshot of
     # the actual NFT and the badge artwork was downloaded from the
