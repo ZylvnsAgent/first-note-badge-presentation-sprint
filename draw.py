@@ -9,12 +9,16 @@ A real screenshot of the passport stamp could not be obtained (the
 profile page is wallet-gated and no wallet can connect from here),
 so this is a clean programmatic render of the verified facts.
 
-v4 (user direction): NO colour blocks. The v3 dark-green badge
-circle and the mint melody panel are gone — the badge (big gold
-note + FIRST NOTE, inside a thin gold ring) and the melody staff
-sit TRANSPARENTLY on the starry sky. Legibility on the busy sky
-comes from soft dark drop shadows behind the light text (a blurred
-dark copy, not a panel) plus a slightly larger, bolder name.
+v5 (user direction): background swapped to the user's astrolabe /
+star-chart artwork — clean dark charcoal with faint gold chart
+arcs sweeping in from the right edge. The chart's cover text
+("NOW LOADING" banner, Japanese title, studio line, vertical
+strips, ring numerals XI/IX near the content) was painted over
+with flipped clean-texture copies (see work/build_bg_v5.py), so
+no cover text survives; only thin gold chart linework remains,
+and it never crosses the content. Layout, fonts, badge and
+melody are unchanged from v4 (transparent badge ring + note,
+transparent staff, serif, 76px name with shadow).
 
 Layout and text positions are unchanged from v2/v3 (the name/pass
 spacing fix is preserved: the "y" descender clears the gold pass
