@@ -62,6 +62,16 @@ v9 (mock-judge v8 — last round, micro-improvements only):
     the 282px inner ring) to strengthen the badge's identity
     (criterion 3). Still fully transparent, no fill.
 
+v10 (user sent a screenshot of the REAL NFT badge):
+  - The drawn ring + note + "FIRST NOTE" text are replaced by the
+    actual badge artwork from the Soundcheck tokenURI
+    (assets/badge-first-note.webp): ornate gold medallion, laurel,
+    big gold note, "DAY 1" + "FIRST NOTE" baked into the art.
+    Shown ~340px at top-centre, feathered circular mask so no
+    square edge shows. The separate "FIRST NOTE" text and the
+    "DAY 1 · SOUNDCHECK" line are removed (duplication).
+  - Result (mockjudge_v10.md): see that file.
+
 Deterministic: fixed fonts, fixed layout, no randomness, no network,
 no timestamps. Two runs produce byte-identical PNGs.
 """
@@ -90,6 +100,7 @@ SERIF_B = HERE / "fonts" / "NotoSerifDisplay-Bold.ttf"
 SERIF_TXT = HERE / "fonts" / "NotoSerif-Regular.ttf"
 SANS = HERE / "fonts" / "DejaVuSans.ttf"  # only for the U+266A glyph
 BG = HERE / "assets" / "bg.png"
+BADGE = HERE / "assets" / "badge-first-note.webp"
 
 
 def font(path, size):
@@ -230,40 +241,35 @@ def main():
     shadowed_centered(img, 512, 42, "SYMPHONY  ·  DETAIL PASSPORT",
                       f_head, CREAM, alpha=180, dy=2, blur=4)
 
-    # --- badge: TRANSPARENT. No green fill, no panel — a thin gold
-    # ring (outline only) around a big gold note + FIRST NOTE, all
-    # straight on the starry sky. The ring keeps the badge reading
-    # as one medallion and as the unmistakable subject.
-    # v7 (mock-judge final v6, criterion 3): the badge was 297px
-    # against teguezz's 323px solid disc, and two extra decorative
-    # circles scattered the eye. Ring 148 -> 155 (diameter 310),
-    # outer width 6 -> 10, inner width 2 -> 3, note 185 -> 205px,
-    # FIRST NOTE 32 -> 34px — still fully transparent, no fill.
-    # Geometry: ring top 258-155=103 (banner ends at 96, 2px clear
-    # with the 10px outline spanning ~98..108); ring bottom 413,
-    # DAY 1 text ink starts ~425 (12px clear). ---
-    cx, cy, r = 512, 258, 155
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=GOLD_LIGHT, width=12)
-    d.ellipse((cx - r + 14, cy - r + 14, cx + r - 14, cy + r - 14),
-              outline=GOLD_LIGHT, width=3)
-    # big gold eighth-note glyph
-    f_note = font(SANS, 205)
-    nw = text_w(d, "\u266a", f_note)
-    shadowed_text(img, cx - nw / 2, cy - 134, "\u266a", f_note, GOLD_PALE)
-    # FIRST NOTE inside the ring, directly on the sky
-    # v9: 34 -> 38px to strengthen the badge's identity.
-    f_badge = font(SERIF_B, 38)
-    badge_w = text_w(d, "FIRST NOTE", f_badge)
-    assert badge_w < 240, f"FIRST NOTE too wide: {badge_w}"
-    shadowed_centered(img, cx, 322, "FIRST NOTE", f_badge, CREAM)
-
-    # --- DAY 1: text ONLY, no pill (user: the gold pill's
-    # background was distracting). Transparent like the other
-    # elements — pale gold text with a soft shadow, straight on
-    # the chart. Same size/position as the pill text. ---
-    f_pill = font(SERIF_B, 30)
-    shadowed_centered(img, 512, 421, "DAY 1  ·  SOUNDCHECK", f_pill,
-                      GOLD_PALE)
+    # --- badge: THE REAL ONE. v10: the user sent a screenshot of
+    # the actual NFT and the badge artwork was downloaded from the
+    # Soundcheck tokenURI (assets/badge-first-note.webp, 360x360):
+    # an ornate gold medallion — gold rim + laurel, big gold note,
+    # "DAY 1" on top, "FIRST NOTE" below, on dark navy. It replaces
+    # the thin drawn ring + glyph we used in v1-v9. Displayed large
+    # (~340px) at top-centre as the unmistakable subject.
+    #
+    # Blending: the artwork is a square photo of the medallion with
+    # dark-navy corners and a sliver of the neighbouring medallion
+    # at the right edge (x>=353). We crop to the medallion's own
+    # square (24,16)-(352,344) — centred on its true centre
+    # (192,184) — then paste with a feathered circular mask
+    # (radius 164, blur 8) so no square edge shows. The medallion's
+    # own navy interior is very dark, so the feathered rim fades
+    # invisibly into the card's dark astrolabe background.
+    # The artwork ALREADY contains "DAY 1" and "FIRST NOTE", so
+    # the separate drawn "FIRST NOTE" text and the "DAY 1 ·
+    # SOUNDCHECK" line are both REMOVED (no duplication).
+    # Geometry: badge 340px, centre (512,268): top 98 (banner ends
+    # at 96), bottom 438, NAME label ink starts ~462 (24px clear).
+    badge = Image.open(BADGE).convert("RGB")
+    badge = badge.crop((24, 16, 352, 344)).resize((340, 340),
+                                                  Image.LANCZOS)
+    mask = Image.new("L", (340, 340), 0)
+    md = ImageDraw.Draw(mask)
+    md.ellipse((170 - 164, 170 - 164, 170 + 164, 170 + 164), fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(8))
+    img.paste(badge, (512 - 170, 268 - 170), mask)
 
     # --- name (v2 spacing preserved; 76px + stronger shadow so it
     # reads clearly on the busy sky) ---
