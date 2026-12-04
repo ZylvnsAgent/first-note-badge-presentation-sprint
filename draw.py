@@ -1,4 +1,4 @@
-"""Draw the FIRST NOTE Detail Passport entry image (1024x1024) — v4.
+"""Draw the FIRST NOTE Detail Passport entry image (1024x1024) — v6.
 
 Render of the verified SYMPHONY Prelude passport for zylvns.ai:
   - Prelude Pass #949 (minted on BNB Chain)
@@ -9,20 +9,23 @@ A real screenshot of the passport stamp could not be obtained (the
 profile page is wallet-gated and no wallet can connect from here),
 so this is a clean programmatic render of the verified facts.
 
-v5 (user direction): background swapped to the user's astrolabe /
-star-chart artwork — clean dark charcoal with faint gold chart
-arcs sweeping in from the right edge. The chart's cover text
-("NOW LOADING" banner, Japanese title, studio line, vertical
-strips, ring numerals XI/IX near the content) was painted over
-with flipped clean-texture copies (see work/build_bg_v5.py), so
-no cover text survives; only thin gold chart linework remains,
-and it never crosses the content. Layout, fonts, badge and
-melody are unchanged from v4 (transparent badge ring + note,
-transparent staff, serif, 76px name with shadow).
-
-Layout and text positions are unchanged from v2/v3 (the name/pass
-spacing fix is preserved: the "y" descender clears the gold pass
-label by >=20px of ink-to-ink space).
+v6 (user direction on v5):
+  - Background = the user's own crop (work/build_bg_v6.py): the
+    astrolabe chart with ALL cover text removed by texture-copy
+    (Japanese title + "studio", "NOW LOADING", bottom Japanese line,
+    ring words OCTOBER/SEPTEMBER/AUGUST and numerals XII/XI/X/IX).
+  - Chart lines now read as WHOLE rounded circles: two thin gold
+    programmatic circles (r=455, r=330, centred 512,512) drawn over
+    the background complete the arcs the crop cuts off at the frame.
+    They pass behind the blue banner (the banner band is re-pasted
+    over their tops) and behind all content.
+  - The blue banner IS the header now: it carries
+    "SYMPHONY · DETAIL PASSPORT" in cream serif; the old header text
+    + gold line are gone.
+  - "DAY 1 · SOUNDCHECK" is text only — the gold pill is removed.
+  - Everything else is unchanged from v5 (transparent badge ring +
+    note, transparent staff, serif, 76px name with shadow, pass 949,
+    footer badge #453).
 
 Deterministic: fixed fonts, fixed layout, no randomness, no network,
 no timestamps. Two runs produce byte-identical PNGs.
@@ -119,12 +122,45 @@ def compass_star(draw, cx, cy, r, fill, fill_inner):
     draw.ellipse((cx - 5, cy - 5, cx + 5, cy + 5), fill=fill_inner)
 
 
+def chart_circles(img, cx, cy):
+    """Two thin gold circles, complete and rounded, centred on the
+    card — they finish the chart arcs the background crop cuts off
+    at the frame, so the chart reads as whole circles instead of
+    broken arcs. Drawn on an RGBA overlay and composited, so the
+    alpha is exact. They sit behind everything (banner re-paste and
+    all content go on top of them).
+
+    Geometry (checked): r=455 clears the badge (farthest badge
+    point is 410 from centre), crosses the staff only between note
+    heads (x ~195-226 / ~798-829), and its bottom (y=967) stops
+    9px above the footer text. r=330's top (y=182) passes behind
+    the badge note/ring (drawn later, on top); it clears the name,
+    pass number and melody label horizontally. The compass star at
+    (210,260) clears both circles."""
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(ov)
+    for r, alpha, width in ((455, 170, 3), (330, 140, 3)):
+        od.ellipse((cx - r, cy - r, cx + r, cy + r),
+                   outline=GOLD + (alpha,), width=width)
+    img.paste(ov, (0, 0), ov)
+
+
 def main():
     img = Image.new("RGB", (W, H), NAVY)
     # starry-sky background inside the card
     bg = Image.open(BG).convert("RGB")
     assert bg.size == (W, H), f"bg size {bg.size}"
     img.paste(bg.crop((16, 16, 1007, 1007)), (16, 16))
+
+    # --- whole rounded chart circles over the background ---
+    chart_circles(img, 512, 512)
+    # --- banner band re-pasted over the circles' tops: the circles
+    # pass BEHIND the blue banner (band y 52..96 in bg coords maps
+    # 1:1 to image coords, since the bg was pasted at (16,16) from
+    # a (16,16,1007,1007) crop). The band does not include the
+    # star ornaments (bg y 42..51), which stay visible. ---
+    img.paste(bg.crop((16, 52, 1007, 96)), (16, 52))
+
     d = ImageDraw.Draw(img)
 
     # --- card: double gold border over the sky ---
@@ -134,11 +170,14 @@ def main():
     # --- compass star accent, left margin beside the badge ---
     compass_star(d, 210, 260, 62, GOLD_LIGHT, GOLD_PALE)
 
-    # --- header ---
+    # --- header = the blue banner. The banner (image y 16..96)
+    # now carries the title in cream serif; the old header text +
+    # gold line are gone. The banner's star ornaments flank the
+    # title (left x 180..223, right x 800..843 — clear of the text
+    # span x ~242..782). ---
     f_head = font(SERIF_B, 34)
-    shadowed_centered(img, 512, 44, "SYMPHONY  ·  DETAIL PASSPORT",
-                      f_head, CREAM)
-    d.line((120, 92, 904, 92), fill=GOLD, width=3)
+    shadowed_centered(img, 512, 42, "SYMPHONY  ·  DETAIL PASSPORT",
+                      f_head, CREAM, alpha=180, dy=2, blur=4)
 
     # --- badge: TRANSPARENT. No green fill, no panel — a thin gold
     # ring (outline only) around a big gold note + FIRST NOTE, all
@@ -158,14 +197,13 @@ def main():
     assert badge_w < 240, f"FIRST NOTE too wide: {badge_w}"
     shadowed_centered(img, cx, 315, "FIRST NOTE", f_badge, CREAM)
 
-    # --- DAY 1 pill (small gold label; kept — user only objected to
-    # the big green/mint blocks) ---
+    # --- DAY 1: text ONLY, no pill (user: the gold pill's
+    # background was distracting). Transparent like the other
+    # elements — pale gold text with a soft shadow, straight on
+    # the chart. Same size/position as the pill text. ---
     f_pill = font(SERIF_B, 30)
-    pill_text = "DAY 1  ·  SOUNDCHECK"
-    pw = text_w(d, pill_text, f_pill)
-    px0, px1 = 512 - pw / 2 - 34, 512 + pw / 2 + 34
-    d.rounded_rectangle((px0, 416, px1, 454), radius=19, fill=GOLD)
-    centered(d, 512, 421, pill_text, f_pill, INK)
+    shadowed_centered(img, 512, 421, "DAY 1  ·  SOUNDCHECK", f_pill,
+                      GOLD_PALE)
 
     # --- name (v2 spacing preserved; 76px + stronger shadow so it
     # reads clearly on the busy sky) ---
