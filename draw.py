@@ -98,18 +98,22 @@ def main():
     centered(d, 512, 421, pill_text, f_pill, INK)
 
     # --- name ---
+    # v2 polish: the 76px name's "y" descender (ink bottom 581) exactly
+    # touched the gold pass label (ink top 581). Name is now 72px and
+    # shifted up, pass block shifted down, so the descender clears the
+    # label by 24px of ink-to-ink space.
     f_label = font(SANS_B, 24)
-    centered(d, 512, 470, "N A M E", f_label, GOLD)
-    f_name = font(SANS_B, 76)
+    centered(d, 512, 465, "N A M E", f_label, GOLD)
+    f_name = font(SANS_B, 72)
     name = "zylvns.ai"
     assert text_w(d, name, f_name) < 900, "name too wide"
-    centered(d, 512, 494, name, f_name, INK)
+    centered(d, 512, 490, name, f_name, INK)
 
     # --- pass number ---
-    centered(d, 512, 576, "PRELUDE PASS  No.", f_label, GOLD)
+    centered(d, 512, 592, "PRELUDE PASS  No.", f_label, GOLD)
     f_pass = font(SANS_B, 96)
     assert text_w(d, "949", f_pass) < 900, "pass too wide"
-    centered(d, 512, 600, "949", f_pass, GOLD)
+    centered(d, 512, 613, "949", f_pass, GOLD)
 
     # --- melody strip ---
     d.rounded_rectangle((64, 712, 960, 972), radius=18, fill=TEAL_BG)
