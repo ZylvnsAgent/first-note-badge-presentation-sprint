@@ -2,8 +2,10 @@
 FIRST NOTE: Badge Presentation Sprint.
 
 The entry image is pre-rendered and stored in this repository as
-entry.png (a 1024x1024 Detail Passport card for zylvns.ai: FIRST
-NOTE badge #453, Prelude Pass #949, melody E5 A5 E5 C4 C4 C4 C5 D5).
+entry.png (v15: a 1024x1024 render of zylvns.ai's SYMPHONY Detail
+Passport document — FIRST NOTE badge #453, Prelude Pass #949,
+melody E5 A5 E5 C4 C4 C4 C5 D5 — in the site's own navy-and-gold
+document geometry, with the real badge medallion as the subject).
 This program copies it, byte for byte, to the output path the
 grader reads.
 
